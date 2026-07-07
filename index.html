@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบคำนวณใบเสนอราคาจัดทริป</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 font-sans min-h-screen pb-10">
+
+    <div class="max-w-6xl mx-auto px-4 pt-6">
+        <h1 class="text-3xl font-bold text-gray-800 text-center mb-6">ระบบจัดการราคาและใบเสนอราคา</h1>
+        
+        <div class="flex justify-center space-x-4 mb-8">
+            <button onclick="switchTab('tab-data')" id="btn-tab-data" class="px-6 py-2 font-semibold rounded-lg bg-blue-600 text-white shadow">
+                1. หน้าบันทึกข้อมูลราคา (Database)
+            </button>
+            <button onclick="switchTab('tab-quote')" id="btn-tab-quote" class="px-6 py-2 font-semibold rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300">
+                2. หน้าทำใบเสนอราคา (Quotation)
+            </button>
+        </div>
+
+        <div id="tab-data" class="tab-content block">
+            <div class="bg-white p-6 rounded-xl shadow-md border border-gray-100">
+                <h2 class="text-xl font-semibold text-gray-700 mb-4 border-b pb-2">➕ บันทึก/อัปเดตราคาต้นทุน</h2>
+                
+                <form id="data-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" onsubmit="saveData(event)">
+                    <div class="bg-blue-50 p-4 rounded-lg">
+                        <label class="block text-sm font-bold text-blue-900 mb-1">🏰 สถานที่ท่องเที่ยว</label>
+                        <input type="text" id="attr-name" placeholder="ชื่อสถานที่" class="w-full p-2 border rounded mb-2" required>
+                        <input type="number" id="attr-price" placeholder="ราคาค่าเข้า (บาท)" class="w-full p-2 border rounded" required>
+                    </div>
+
+                    <div class="bg-green-50 p-4 rounded-lg">
+                        <label class="block text-sm font-bold text-green-900 mb-1">🚗 ค่ารถ (ต่อวัน)</label>
+                        <input type="text" id="car-name" placeholder="ประเภทรถ (เช่น รถตู้ VIP)" class="w-full p-2 border rounded mb-2" required>
+                        <input type="number" id="car-gas" placeholder="ราคารวมน้ำมัน (บาท)" class="w-full p-2 border rounded mb-2" required>
+                        <input type="number" id="car-nogas" placeholder="ราคาไม่รวมน้ำมัน (บาท)" class="w-full p-2 border rounded" required>
+                    </div>
+
+                    <div class="bg-yellow-50 p-4 rounded-lg">
+                        <label class="block text-sm font-bold text-yellow-900 mb-1">🚢 ค่าเรือ (ต่อลำ)</label>
+                        <input type="text" id="boat-name" placeholder="ประเภทเรือ" class="w-full p-2 border rounded mb-2" required>
+                        <input type="number" id="boat-price" placeholder="ราคาต่อลำ (บาท)" class="w-full p-2 border rounded" required>
+                    </div>
+
+                    <div class="bg-red-50 p-4 rounded-lg">
+                        <label class="block text-sm font-bold text-red-900 mb-1">🍲 ค่าร้านอาหาร (ต่อหัว)</label>
+                        <input type="text" id="rest-name" placeholder="ชื่อร้านอาหาร / มื้อ" class="w-full p-2 border rounded mb-2" required>
+                        <input type="number" id="rest-price" placeholder="ราคาต่อคน (บาท)" class="w-full p-2 border rounded" required>
+                    </div>
+
+                    <div class="bg-purple-50 p-4 rounded-lg">
+                        <label class="block text-sm font-bold text-purple-900 mb-1">🏨 ค่าโรงแรม (ต่อห้อง/คืน)</label>
+                        <input type="text" id="hotel-name" placeholder="ชื่อโรงแรม / ประเภทห้อง" class="w-full p-2 border rounded mb-2" required>
+                        <input type="number" id="hotel-price" placeholder="ราคาต่อห้อง (บาท)" class="w-full p-2 border rounded" required>
+                    </div>
+
+                    <div class="flex items-end">
+                        <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg shadow transition">
+                            💾 บันทึกเข้าฐานข้อมูล
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="mt-8 bg-white p-6 rounded-xl shadow-md border border-gray-100">
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">📦 ข้อมูลปัจจุบันใน Database (สรุป)</h3>
+                <div id="database-preview" class="grid grid-cols-1 md:grid-cols-5 gap-4 text-sm text-gray-600">
+                    </div>
+            </div>
+        </div>
+
+
+        <div id="tab-quote" class="tab-content hidden">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                
+                <div class="lg:col-span-1 bg-white p-6 rounded-xl shadow-md border border-gray-100 space-y-4">
+                    <h2 class="text-xl font-semibold text-gray-700 border-b pb-2">🎯 เลือกรายการทริป</h2>
+                    
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">จำนวนลูกค้า (คน)</label>
+                            <input type="number" id="q-pax" value="10" min="1" class="w-full p-2 border rounded" onchange="calculateQuotation()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 mb-1">จำนวนวันเดินทาง</label>
+                            <input type="number" id="q-days" value="1" min="1" class="w-full p-2 border rounded" onchange="calculateQuotation()">
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">🏰 สถานที่ท่องเที่ยว</label>
+                        <select id="select-attr" class="w-full p-2 border rounded" onchange="calculateQuotation()"></select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">🚗 เลือกค่ารถ</label>
+                        <select id="select-car" class="w-full p-2 border rounded mb-2" onchange="calculateQuotation()"></select>
+                        <div class="flex space-x-4 text-sm">
+                            <label class="flex items-center"><input type="radio" name="gas-option" value="include" checked class="mr-1" onchange="calculateQuotation()"> รวมน้ำมัน</label>
+                            <label class="flex items-center"><input type="radio" name="gas-option" value="exclude" class="mr-1" onchange="calculateQuotation()"> ไม่รวมน้ำมัน</label>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">🚢 ค่าเรือ</label>
+                        <select id="select-boat" class="w-full p-2 border rounded mb-1" onchange="calculateQuotation()"></select>
+                        <input type="number" id="q-boat-qty" value="0" min="0" placeholder="จำนวนลำ" class="w-full p-2 border rounded text-sm" onchange="calculateQuotation()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">🍲 ร้านอาหาร</label>
+                        <select id="select-rest" class="w-full p-2 border rounded mb-1" onchange="calculateQuotation()"></select>
+                        <input type="number" id="q-rest-meals" value="0" min="0" placeholder="จำนวนมื้อ" class="w-full p-2 border rounded text-sm" onchange="calculateQuotation()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">🏨 โรงแรม</label>
+                        <select id="select-hotel" class="w-full p-2 border rounded mb-1" onchange="calculateQuotation()"></select>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" id="q-room-qty" value="0" min="0" placeholder="จำนวนห้อง" class="w-full p-2 border rounded text-sm" onchange="calculateQuotation()">
+                            <input type="number" id="q-room-nights" value="0" min="0" placeholder="จำนวนคืน" class="w-full p-2 border rounded text-sm" onchange="calculateQuotation()">
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div>
+                        <label class="block text-sm font-bold text-orange-600 mb-1">💰 กำไรที่ต้องการบวกเพิ่ม (บาท)</label>
+                        <input type="number" id="q-profit" value="5000" class="w-full p-2 border border-orange-300 bg-orange-50 rounded font-bold" oninput="calculateQuotation()">
+                    </div>
+                </div>
+
+                <div class="lg:col-span-2 bg-white p-6 rounded-xl shadow-md border border-gray-100 flex flex-col justify-between">
+                    <div>
+                        <div class="flex justify-between items-center border-b pb-3 mb-4">
+                            <h2 class="text-xl font-bold text-gray-800">📄 ใบเสนอราคา (Preview)</h2>
+                            <div class="bg-gray-100 p-1 rounded-lg flex text-xs font-semibold">
+                                <button onclick="setDisplayMode('total')" id="mode-total" class="px-3 py-1.5 rounded-md bg-white shadow text-gray-800">แยกรายการต้นทุน</button>
+                                <button onclick="setDisplayMode('pax')" id="mode-pax" class="px-3 py-1.5 rounded-md text-gray-600 hover:text-gray-800">สรุปต่อนักท่องเที่ยว 1 คน</button>
+                            </div>
+                        </div>
+
+                        <table class="w-full text-left text-sm mb-6">
+                            <thead>
+                                <tr class="border-b bg-gray-50 text-gray-600">
+                                    <th class="p-2">รายการ</th>
+                                    <th class="p-2 text-right">รายละเอียด/หน่วย</th>
+                                    <th class="p-2 text-right">ราคารวม (บาท)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="invoice-items" class="divide-y text-gray-700">
+                                </tbody>
+                        </table>
+                    </div>
+
+                    <div class="bg-gray-800 text-white p-4 rounded-lg flex justify-between items-center">
+                        <div>
+                            <p class="text-xs text-gray-400">ราคาสุทธิที่เสนอขาย</p>
+                            <p class="text-sm font-light">จำนวนนักท่องเที่ยว <span id="summary-pax" class="font-bold text-yellow-400">0</span> คน</p>
+                        </div>
+                        <div class="text-right">
+                            <span class="text-xs text-gray-400" id="price-type-label">ราคารวมทั้งสิ้น</span>
+                            <p class="text-3xl font-bold text-green-400"><span id="final-price">0</span> ฿</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // โครงสร้าง Database จำลอง (ถ้าไม่มีใน LocalStorage จะใช้ค่า Default นี้)
+        let db = JSON.parse(localStorage.getItem('trip_db')) || {
+            attractions: [{name: 'วัดพระแก้ว', price: 50}],
+            vehicles: [{name: 'รถตู้ VIP 9 ที่นั่ง', gasPrice: 2500, noGasPrice: 1800}],
+            boats: [{name: 'เรือหางยาว', price: 1500}],
+            restaurants: [{name: 'ร้านอาหารริมน้ำ', price: 300}],
+            hotels: [{name: 'โรงแรม 4 ดาว ซูพีเรีย', price: 2000}]
+        };
+
+        let displayMode = 'total'; // 'total' หรือ 'pax'
+
+        // ฟังก์ชันสลับหน้าเว็บ
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+            
+            // สลับสีปุ่มเมนู
+            const btnData = document.getElementById('btn-tab-data');
+            const btnQuote = document.getElementById('btn-tab-quote');
+            if(tabId === 'tab-data') {
+                btnData.className = "px-6 py-2 font-semibold rounded-lg bg-blue-600 text-white shadow";
+                btnQuote.className = "px-6 py-2 font-semibold rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300";
+            } else {
+                btnQuote.className = "px-6 py-2 font-semibold rounded-lg bg-blue-600 text-white shadow";
+                btnData.className = "px-6 py-2 font-semibold rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300";
+                initDropdowns(); // อัปเดตข้อมูล Dropdown ล่าสุดเมื่อเปิดหน้า 2
+            }
+        }
+
+        // ฟังก์ชันบันทึกข้อมูลหน้า 1
+        function saveData(e) {
+            e.preventDefault();
+            
+            db.attractions.push({ name: document.getElementById('attr-name').value, price: Number(document.getElementById('attr-price').value) });
+            db.vehicles.push({ name: document.getElementById('car-name').value, gasPrice: Number(document.getElementById('car-gas').value), noGasPrice: Number(document.getElementById('car-nogas').value) });
+            db.boats.push({ name: document.getElementById('boat-name').value, price: Number(document.getElementById('boat-price').value) });
+            db.restaurants.push({ name: document.getElementById('rest-name').value, price: Number(document.getElementById('rest-price').value) });
+            db.hotels.push({ name: document.getElementById('hotel-name').value, price: Number(document.getElementById('hotel-price').value) });
+
+            localStorage.setItem('trip_db', JSON.stringify(db));
+            alert('บันทึกข้อมูลเรียบร้อยแล้ว!');
+            document.getElementById('data-form').reset();
+            renderDatabasePreview();
+        }
+
+        // แสดงพรีวิวข้อมูลในหน้า 1
+        function renderDatabasePreview() {
+            const container = document.getElementById('database-preview');
+            container.innerHTML = `
+                <div><b>🏰 สถานที่ (${db.attractions.length}):</b> ${db.attractions.map(i=>i.name).join(', ')}</div>
+                <div><b>🚗 ประเภทรถ (${db.vehicles.length}):</b> ${db.vehicles.map(i=>i.name).join(', ')}</div>
+                <div><b>🚢 ประเภทเรือ (${db.boats.length}):</b> ${db.boats.map(i=>i.name).join(', ')}</div>
+                <div><b>🍲 ร้านอาหาร (${db.restaurants.length}):</b> ${db.restaurants.map(i=>i.name).join(', ')}</div>
+                <div><b>🏨 โรงแรม (${db.hotels.length}):</b> ${db.hotels.map(i=>i.name).join(', ')}</div>
+            `;
+        }
+
+        // ดึงข้อมูลใน DB มาใส่ใน Dropdown เลือกรายการหน้า 2
+        function initDropdowns() {
+            const populate = (id, list, valueKey) => {
+                const select = document.getElementById(id);
+                select.innerHTML = '<option value="">-- ไม่เลือกรายการนี้ --</option>';
+                list.forEach((item, index) => {
+                    let label = item.name + ` (${item[valueKey] || item.price || item.gasPrice + '/' + item.noGasPrice} บ.)`;
+                    select.innerHTML += `<option value="${index}">${label}</option>`;
+                });
+            };
+
+            populate('select-attr', db.attractions);
+            populate('select-car', db.vehicles);
+            populate('select-boat', db.boats);
+            populate('select-rest', db.restaurants);
+            populate('select-hotel', db.hotels);
+            calculateQuotation();
+        }
+
+        function setDisplayMode(mode) {
+            displayMode = mode;
+            const btnTotal = document.getElementById('mode-total');
+            const btnPax = document.getElementById('mode-pax');
+            
+            if(mode === 'total') {
+                btnTotal.className = "px-3 py-1.5 rounded-md bg-white shadow text-gray-800";
+                btnPax.className = "px-3 py-1.5 rounded-md text-gray-600 hover:text-gray-800";
+                document.getElementById('price-type-label').innerText = "ราคารวมทั้งสิ้น";
+            } else {
+                btnPax.className = "px-3 py-1.5 rounded-md bg-white shadow text-gray-800";
+                btnTotal.className = "px-3 py-1.5 rounded-md text-gray-600 hover:text-gray-800";
+                document.getElementById('price-type-label').innerText = "ราคาเฉลี่ยต่อคน";
+            }
+            calculateQuotation();
+        }
+
+        // ฟังก์ชันหลักในการคำนวณราคาหน้า 2
+        function calculateQuotation() {
+            const pax = Number(document.getElementById('q-pax').value) || 1;
+            const days = Number(document.getElementById('q-days').value) || 1;
+            const profit = Number(document.getElementById('q-profit').value) || 0;
+
+            document.getElementById('summary-pax').innerText = pax;
+
+            let costDetails = [];
+            let totalCost = 0;
+
+            // 1. คำนวณสถานที่ท่องเที่ยว (คิดต่อคน)
+            const attrIdx = document.getElementById('select-attr').value;
+            if(attrIdx !== "") {
+                let c = db.attractions[attrIdx];
+                let cost = c.price * pax;
+                totalCost += cost;
+                costDetails.push({ name: `🏰 ค่าเข้าชม: ${c.name}`, detail: `${c.price} บ. × ${pax} คน`, total: cost });
+            }
+
+            // 2. คำนวณค่ารถ (คิดต่อวัน)
+            const carIdx = document.getElementById('select-car').value;
+            if(carIdx !== "") {
+                let c = db.vehicles[carIdx];
+                let isGas = document.querySelector('input[name="gas-option"]:checked').value === 'include';
+                let pricePerDay = isGas ? c.gasPrice : c.noGasPrice;
+                let cost = pricePerDay * days;
+                totalCost += cost;
+                costDetails.push({ name: `🚗 ค่ารถ: ${c.name} (${isGas?'รวมน้ำมัน':'ไม่รวมน้ำมัน'})`, detail: `${pricePerDay} บ. × ${days} วัน`, total: cost });
+            }
+
+            // 3. คำนวณค่าเรือ (คิดต่อลำ)
+            const boatIdx = document.getElementById('select-boat').value;
+            const boatQty = Number(document.getElementById('q-boat-qty').value) || 0;
+            if(boatIdx !== "" && boatQty > 0) {
+                let b = db.boats[boatIdx];
+                let cost = b.price * boatQty;
+                totalCost += cost;
+                costDetails.push({ name: `🚢 ค่าเรือ: ${b.name}`, detail: `${b.price} บ. × ${boatQty} ลำ`, total: cost });
+            }
+
+            // 4. คำนวณร้านอาหาร (คิดต่อหัว × จำนวนมื้อ)
+            const restIdx = document.getElementById('select-rest').value;
+            const restMeals = Number(document.getElementById('q-rest-meals').value) || 0;
+            if(restIdx !== "" && restMeals > 0) {
+                let r = db.restaurants[restIdx];
+                let cost = r.price * pax * restMeals;
+                totalCost += cost;
+                costDetails.push({ name: `🍲 ค่าอาหาร: ${r.name}`, detail: `${r.price} บ. × ${pax} คน × ${restMeals} มื้อ`, total: cost });
+            }
+
+            // 5. คำนวณค่าโรงแรม (คิดต่อห้อง × จำนวนคืน)
+            const hotelIdx = document.getElementById('select-hotel').value;
+            const roomQty = Number(document.getElementById('q-room-qty').value) || 0;
+            const roomNights = Number(document.getElementById('q-room-nights').value) || 0;
+            if(hotelIdx !== "" && roomQty > 0 && roomNights > 0) {
+                let h = db.hotels[hotelIdx];
+                let cost = h.price * roomQty * roomNights;
+                totalCost += cost;
+                costDetails.push({ name: `🏨 ค่าโรงแรม: ${h.name}`, detail: `${h.price} บ. × ${roomQty} ห้อง × ${roomNights} คืน`, total: cost });
+            }
+
+            // คำนวณราคาสุทธิรวมกำไร
+            const totalSalePrice = totalCost + profit;
+            const pricePerPax = totalSalePrice / pax;
+
+            // แสดงผลในตาราง Preview ใบเสนอราคา
+            const tbody = document.getElementById('invoice-items');
+            tbody.innerHTML = "";
+
+            if (displayMode === 'total') {
+                // โหมดแยกรายการต้นทุนทั้งหมด + บรรทัดกำไร
+                costDetails.forEach(item => {
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="p-2 font-medium">${item.name}</td>
+                            <td class="p-2 text-right text-gray-500">${item.detail}</td>
+                            <td class="p-2 text-right">${item.total.toLocaleString()}</td>
+                        </tr>`;
+                });
+                if(profit > 0){
+                    tbody.innerHTML += `
+                        <tr class="text-orange-600 bg-orange-50 font-semibold">
+                            <td class="p-2">📈 ค่าบริการ/กำไรบวกเพิ่ม</td>
+                            <td class="p-2 text-right">-</td>
+                            <td class="p-2 text-right">${profit.toLocaleString()}</td>
+                        </tr>`;
+                }
+                document.getElementById('final-price').innerText = totalSalePrice.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2});
+            } else {
+                // โหมดคำนวณหารเฉลี่ยเป็นราคาต่อคนให้เรียบร้อยเลย
+                costDetails.forEach(item => {
+                    let itemPerPax = item.total / pax;
+                    tbody.innerHTML += `
+                        <tr>
+                            <td class="p-2 font-medium">${item.name}</td>
+                            <td class="p-2 text-right text-gray-500">เฉลี่ยต่อคน</td>
+                            <td class="p-2 text-right">${itemPerPax.toLocaleString(undefined, {maximumFractionDigits:2})}</td>
+                        </tr>`;
+                });
+                if(profit > 0){
+                    tbody.innerHTML += `
+                        <tr class="text-orange-600 bg-orange-50 text-xs">
+                            <td class="p-2 font-medium">📈 ค่าบริการเฉลี่ยต่อคน</td>
+                            <td class="p-2 text-right">-</td>
+                            <td class="p-2 text-right">${(profit / pax).toLocaleString(undefined, {maximumFractionDigits:2})}</td>
+                        </tr>`;
+                }
+                document.getElementById('final-price').innerText = pricePerPax.toLocaleString(undefined, {minimumFractionDigits: 0, maximumFractionDigits: 2});
+            }
+        }
+
+        // เปิดมาหน้าแรก ให้โหลดพรีวิวฐานข้อมูลทันที
+        renderDatabasePreview();
+    </script>
+</body>
+</html>
